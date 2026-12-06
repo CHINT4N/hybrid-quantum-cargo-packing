@@ -1,0 +1,179 @@
+{
+ "main": [
+  {
+   "n_items": 8,
+   "method": "cpsat",
+   "score": 49.455,
+   "sd": 9.578,
+   "runtime": 0.136,
+   "lat": 1.444,
+   "lon": 5.462
+  },
+  {
+   "n_items": 8,
+   "method": "greedy",
+   "score": 48.315,
+   "sd": 9.842,
+   "runtime": 0.0,
+   "lat": 4.358,
+   "lon": 5.504
+  },
+  {
+   "n_items": 8,
+   "method": "sa",
+   "score": 49.589,
+   "sd": 9.381,
+   "runtime": 0.702,
+   "lat": 3.929,
+   "lon": 3.938
+  },
+  {
+   "n_items": 12,
+   "method": "cpsat",
+   "score": 66.812,
+   "sd": 18.107,
+   "runtime": 5.586,
+   "lat": 4.759,
+   "lon": 4.258
+  },
+  {
+   "n_items": 12,
+   "method": "greedy",
+   "score": 62.685,
+   "sd": 13.993,
+   "runtime": 0.0,
+   "lat": 3.693,
+   "lon": 5.347
+  },
+  {
+   "n_items": 12,
+   "method": "sa",
+   "score": 69.577,
+   "sd": 15.873,
+   "runtime": 1.007,
+   "lat": 2.179,
+   "lon": 5.757
+  },
+  {
+   "n_items": 16,
+   "method": "cpsat",
+   "score": 76.336,
+   "sd": 18.648,
+   "runtime": 6.323,
+   "lat": 3.042,
+   "lon": 5.635
+  },
+  {
+   "n_items": 16,
+   "method": "greedy",
+   "score": 67.128,
+   "sd": 10.243,
+   "runtime": 0.0,
+   "lat": 4.029,
+   "lon": 3.647
+  },
+  {
+   "n_items": 16,
+   "method": "sa",
+   "score": 80.396,
+   "sd": 14.077,
+   "runtime": 1.356,
+   "lat": 3.023,
+   "lon": 2.668
+  },
+  {
+   "n_items": 20,
+   "method": "cpsat",
+   "score": 81.879,
+   "sd": 13.094,
+   "runtime": 4.042,
+   "lat": 2.132,
+   "lon": 3.214
+  },
+  {
+   "n_items": 20,
+   "method": "greedy",
+   "score": 76.911,
+   "sd": 15.717,
+   "runtime": 0.0,
+   "lat": 4.326,
+   "lon": 1.929
+  },
+  {
+   "n_items": 20,
+   "method": "sa",
+   "score": 79.051,
+   "sd": 13.625,
+   "runtime": 1.612,
+   "lat": 2.644,
+   "lon": 5.364
+  }
+ ],
+ "qaoa": [
+  {
+   "n_items": 3,
+   "reps": 1,
+   "p_opt": 0.1572,
+   "ar": 0.9194
+  },
+  {
+   "n_items": 3,
+   "reps": 2,
+   "p_opt": 0.2621,
+   "ar": 0.9643
+  },
+  {
+   "n_items": 3,
+   "reps": 3,
+   "p_opt": 0.2822,
+   "ar": 0.9658
+  },
+  {
+   "n_items": 4,
+   "reps": 1,
+   "p_opt": 0.052,
+   "ar": 0.8971
+  },
+  {
+   "n_items": 4,
+   "reps": 2,
+   "p_opt": 0.1362,
+   "ar": 0.9587
+  },
+  {
+   "n_items": 4,
+   "reps": 3,
+   "p_opt": 0.1562,
+   "ar": 0.9653
+  },
+  {
+   "n_items": 5,
+   "reps": 1,
+   "p_opt": 0.0204,
+   "ar": 0.9116
+  },
+  {
+   "n_items": 5,
+   "reps": 2,
+   "p_opt": 0.0558,
+   "ar": 0.9542
+  },
+  {
+   "n_items": 5,
+   "reps": 3,
+   "p_opt": 0.068,
+   "ar": 0.9679
+  }
+ ],
+ "qaoa_ground_match_rate": 0.8,
+ "qaoa_hybrid_hit_rate": {
+  "1": 0.8,
+  "2": 0.8,
+  "3": 0.8
+ },
+ "score_ratio_vs_cpsat": {
+  "cpsat": 1.0,
+  "greedy": 0.941,
+  "sa": 1.025
+ }
+}

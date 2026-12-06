@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hybrid Quantum-Classical Cargo Packing</title>
+<meta name="description" content="Hybrid quantum-classical optimisation for automotive cargo packing: greedy, CP-SAT, QUBO + simulated annealing and QAOA (Qiskit).">
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<style>
+  :root { color-scheme: light; --bg:#f9f9f9; --surface:#ffffff; --ink:#191919; --ink2:#666666; --grid:#e7e7e7; --axis:#c2c2c2;
+          --border:rgba(11,11,11,.10); --accent:#257de0; --s1:#257de0; --s2:#f47230; --s3:#00b894; }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --bg:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
+            --border:rgba(255,255,255,.10); --accent:#338ced; --s1:#338ced; --s2:#e76624; --s3:#00a888; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 48px 20px 64px; }
+  h1 { font-size: clamp(28px, 4vw, 40px); line-height:1.15; margin: 0 0 12px; letter-spacing:-.01em; }
+  h2 { font-size: 22px; margin: 48px 0 12px; }
+  p.lead { font-size: 18px; color: var(--ink2); max-width: 720px; margin: 0 0 24px; }
+  .links a { display:inline-block; margin: 0 10px 10px 0; padding: 10px 16px; border-radius: 8px; text-decoration:none; font-weight:600; }
+  .links a.primary { background: var(--accent); color:#fff; }
+  .links a.secondary { border:1px solid var(--border); color: var(--ink); background: var(--surface); }
+  .card { background: var(--surface); border:1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .grid { display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .step b { display:block; margin-bottom:4px; }
+  .step span { color: var(--ink2); font-size: 14px; }
+  .stats { display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); margin-top: 8px; }
+  .stat .v { font-size: 30px; font-weight: 700; }
+  .stat .l { color: var(--ink2); font-size: 14px; }
+  .charts { display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(380px,1fr)); }
+  .chart { height: 340px; }
+  img { width:100%; border-radius: 12px; border:1px solid var(--border); background:#fff; }
+  ul { padding-left: 20px; } li { margin: 6px 0; }
+  code { font-size: 14px; }
+  table { width:100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+  th, td { text-align:right; padding: 8px 10px; border-bottom: 1px solid var(--grid); }
+  th:first-child, td:first-child { text-align:left; }
+  th { color: var(--ink2); font-weight: 600; }
+  footer { margin-top: 56px; color: var(--ink2); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hybrid Quantum-Classical Optimisation for Automotive Cargo Packing</h1>
+  <p class="lead">Which bags go into a car boot, and where, so the most important luggage travels and the centre of gravity stays central?
+  The item-to-zone decision is written as a QUBO and solved with quantum-inspired annealing and QAOA (Qiskit); 3D placement stays classical.</p>
+  <div class="links">
+    <a class="primary" href="https://hybrid-quantum-cargo-packing.streamlit.app">Try the live demo</a>
+    <a class="secondary" href="https://github.com/CHINT4N/hybrid-quantum-cargo-packing">Source on GitHub</a>
+  </div>
+
+  <div class="stats">
+    <div class="card stat"><div class="v">1.03×</div><div class="l">Hybrid SA score vs CP-SAT on the final 3D layout</div></div>
+    <div class="card stat"><div class="v">2.5–5×</div><div class="l">faster than CP-SAT at 12–20 items</div></div>
+    <div class="card stat"><div class="v">0.97</div><div class="l">QAOA approximation ratio at depth p = 3</div></div>
+    <div class="card stat"><div class="v">~70×</div><div class="l">QAOA P(optimum) vs random guess, 10 qubits</div></div>
+  </div>
+
+  <h2>Problem</h2>
+  <p>A 100 × 120 × 55 cm boot (≈ 660 L, 120 kg payload) is split into four load zones. Each of 8–20 items (suitcases, duffels, crates, a cooler box, a toolbox…)
+  has a size, weight and priority 1–10. Maximise packed priority, penalise centre-of-gravity offset, respect zone volume and payload.</p>
+  <div class="card"><code>min −Σ p<sub>i</sub>x<sub>ik</sub> + λ·Σp·(m<sub>x</sub>² + m<sub>y</sub>²)</code> &nbsp;s.t.&nbsp; one zone per item, zone volume ≤ C<sub>k</sub>, weight ≤ payload.
+  The balance term is quadratic, so the model maps naturally to a QUBO.</div>
+
+  <h2>Pipeline</h2>
+  <div class="grid">
+    <div class="card step"><b>1 · Zone assignment</b><span>Greedy, CP-SAT (exact), QUBO + simulated annealing, or QUBO + QAOA</span></div>
+    <div class="card step"><b>2 · Repair</b><span>Fix one-hot and capacity violations by dropping low priority-per-litre items</span></div>
+    <div class="card step"><b>3 · 3D placement</b><span>Extreme-point heuristic, 6 rotations, 70 % support rule</span></div>
+    <div class="card step"><b>4 · Fill</b><span>Add leftover items where they fit, choosing the zone that keeps the CoG central</span></div>
+  </div>
+
+  <h2>Results: 20 benchmark instances</h2>
+  <div class="charts">
+    <div class="card"><div id="score" class="chart"></div></div>
+    <div class="card"><div id="runtime" class="chart"></div></div>
+  </div>
+  <p style="color:var(--ink2);font-size:14px">Score = packed priority − balance penalty, measured on the final 3D layout. CP-SAT time limit 10 s. Mean of 5 seeds per size.</p>
+
+  <h2>QAOA on a small 2-zone boot</h2>
+  <div class="charts">
+    <div class="card"><div id="ar" class="chart"></div></div>
+    <div class="card"><div id="popt" class="chart"></div></div>
+  </div>
+
+  <h2>Example layout</h2>
+  <img src="layout_example.png" alt="3D view of a hybrid solution: 11 of 16 items packed, centre of gravity within a few cm of the boot centre">
+
+  <h2>Takeaways</h2>
+  <ul>
+    <li><b>Hybrid annealing matches CP-SAT end to end</b>: CP-SAT is exact only for the zone model, and geometry decides the final packing.</li>
+    <li><b>At model level CP-SAT still wins</b>: slack-variable QUBOs are rugged for single-flip annealing, so penalty tuning matters.</li>
+    <li><b>QAOA improves with depth</b> but only fits toy sizes in simulation. Slack-free unbalanced penalisation needs 8 qubits instead of ~18 for 4 items,
+      but its ground state matched the true optimum in 80 % of cases, so classical repair is essential.</li>
+  </ul>
+
+  <footer>Chintan Marodiya · Mechanical Engineering, BITS Pilani Hyderabad · Python, OR-Tools, Qiskit, Streamlit</footer>
+</main>
+<script>
+const DATA = {"main": [{"n_items": 8, "method": "cpsat", "score": 49.455, "value": 100.0, "rt": 0.136, "lat": 1.444}, {"n_items": 8, "method": "greedy", "score": 48.315, "value": 98.367, "rt": 0.0, "lat": 4.358}, {"n_items": 8, "method": "sa", "score": 49.589, "value": 100.0, "rt": 0.702, "lat": 3.929}, {"n_items": 12, "method": "cpsat", "score": 66.812, "value": 91.055, "rt": 5.586, "lat": 4.759}, {"n_items": 12, "method": "greedy", "score": 62.685, "value": 86.05, "rt": 0.0, "lat": 3.693}, {"n_items": 12, "method": "sa", "score": 69.577, "value": 96.571, "rt": 1.007, "lat": 2.179}, {"n_items": 16, "method": "cpsat", "score": 76.336, "value": 80.783, "rt": 6.323, "lat": 3.042}, {"n_items": 16, "method": "greedy", "score": 67.128, "value": 72.176, "rt": 0.0, "lat": 4.029}, {"n_items": 16, "method": "sa", "score": 80.396, "value": 82.228, "rt": 1.356, "lat": 3.023}, {"n_items": 20, "method": "cpsat", "score": 81.879, "value": 66.677, "rt": 4.042, "lat": 2.132}, {"n_items": 20, "method": "greedy", "score": 76.911, "value": 65.08, "rt": 0.0, "lat": 4.326}, {"n_items": 20, "method": "sa", "score": 79.051, "value": 66.439, "rt": 1.612, "lat": 2.644}], "qaoa": [{"n_items": 3, "reps": 1, "ar": 0.9194, "p": 0.1572}, {"n_items": 3, "reps": 2, "ar": 0.9643, "p": 0.2621}, {"n_items": 3, "reps": 3, "ar": 0.9658, "p": 0.2822}, {"n_items": 4, "reps": 1, "ar": 0.8971, "p": 0.052}, {"n_items": 4, "reps": 2, "ar": 0.9587, "p": 0.1362}, {"n_items": 4, "reps": 3, "ar": 0.9653, "p": 0.1562}, {"n_items": 5, "reps": 1, "ar": 0.9116, "p": 0.0204}, {"n_items": 5, "reps": 2, "ar": 0.9542, "p": 0.0558}, {"n_items": 5, "reps": 3, "ar": 0.9679, "p": 0.068}]};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const base = title => ({
+  title: {text: title, font: {size: 15, color: css('--ink')}, x: 0.02},
+  paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+  font: {family: 'system-ui,-apple-system,Segoe UI,sans-serif', color: css('--ink2'), size: 12},
+  margin: {l: 56, r: 12, t: 44, b: 48}, hovermode: 'x unified',
+  legend: {orientation: 'h', y: -0.22, x: 0},
+  xaxis: {gridcolor: css('--grid'), linecolor: css('--axis'), zeroline: false},
+  yaxis: {gridcolor: css('--grid'), linecolor: css('--axis'), zeroline: false},
+});
+const cfg = {displayModeBar: false, responsive: true};
+const methods = [['greedy','Greedy heuristic','--s1'], ['cpsat','CP-SAT (exact)','--s2'], ['sa','Hybrid QUBO + SA','--s3']];
+const line = (x, y, name, color, fmt) => ({x, y, name, type: 'scatter', mode: 'lines+markers',
+  line: {width: 2, color: css(color)}, marker: {size: 8, color: css(color)}, hovertemplate: fmt + '<extra>' + name + '</extra>'});
+
+const tr = key => methods.map(([m, name, c]) => {
+  const r = DATA.main.filter(d => d.method === m);
+  return line(r.map(d => d.n_items), r.map(d => d[key]), name, c, key === 'rt' ? '%{y:.3f} s' : '%{y:.1f}');
+});
+let L = base('Mean score (higher is better)'); L.xaxis.title = 'Items offered'; L.xaxis.tickvals = [8,12,16,20];
+Plotly.newPlot('score', tr('score'), L, cfg);
+L = base('Mean runtime (s, log scale)'); L.xaxis.title = 'Items offered'; L.xaxis.tickvals = [8,12,16,20]; L.yaxis.type = 'log';
+Plotly.newPlot('runtime', tr('rt'), L, cfg);
+
+const qtr = key => [[3,'--s1'],[4,'--s2'],[5,'--s3']].map(([n, c]) => {
+  const r = DATA.qaoa.filter(d => d.n_items === n);
+  return line(r.map(d => d.reps), r.map(d => d[key]), n + ' items (' + 2*n + ' qubits)', c, key === 'p' ? '%{y:.3f}' : '%{y:.3f}');
+});
+L = base('Approximation ratio vs depth'); L.xaxis.title = 'QAOA depth p'; L.xaxis.tickvals = [1,2,3];
+Plotly.newPlot('ar', qtr('ar'), L, cfg);
+L = base('P(optimal bitstring) vs depth'); L.xaxis.title = 'QAOA depth p'; L.xaxis.tickvals = [1,2,3];
+Plotly.newPlot('popt', qtr('p'), L, cfg);
+</script>
+</body>
+</html>

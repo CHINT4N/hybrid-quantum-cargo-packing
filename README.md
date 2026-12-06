@@ -22,8 +22,8 @@ is handled classically.
 Binary $x_{ik}=1$ if item $i$ goes in zone $k$:
 
 $$
-\min_x \; -\sum_{i,k} p_i x_{ik} \;+\; \lambda \Big(\sum_i p_i\Big)\,\big(m_x^2 + m_y^2\big),
-\qquad m_y = \frac{1}{n_y P}\sum_{i,k} w_i\, d^{y}_{k}\, x_{ik}
+\min_x  -\sum_{i,k} p_i x_{ik} + \lambda \Big(\sum_i p_i\Big) \big(m_x^2 + m_y^2\big),
+\qquad m_y = \frac{1}{n_y P}\sum_{i,k} w_i d^{y}_{k} x_{ik}
 $$
 
 subject to $\sum_k x_{ik}\le 1$, $\sum_i v_i x_{ik}\le C_k$, $\sum_{i,k} w_i x_{ik}\le P$.

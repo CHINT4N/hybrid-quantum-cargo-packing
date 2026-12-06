@@ -143,7 +143,7 @@ with tab_qaoa:
     fig = go.Figure(go.Bar(x=labels, y=res.probs[top], marker_color=["#f47230" if o else "#257de0" for o in is_opt],
                            hovertemplate="%{x}<br>p = %{y:.3f}<extra></extra>"))
     fig.update_layout(title="Most likely measurement outcomes (orange = QUBO optimum)", height=360,
-                      xaxis_title="bitstring (qubit 0 on the right)", yaxis_title="probability",
+                      xaxis_title="bitstring (qubit 0 on the right)", yaxis_title="probability", xaxis_type="category",
                       margin=dict(l=10, r=10, t=50, b=10))
     a.plotly_chart(fig, width="stretch")
     fig2 = go.Figure(go.Scatter(y=res.history, mode="lines", line=dict(color="#257de0", width=2),
